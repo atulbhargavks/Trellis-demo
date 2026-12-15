@@ -1,5 +1,12 @@
 # TRELLIS image-to-3D demo
 
+> **Which model?** The UI and script default to the original **TRELLIS**
+> ([trellis-community/TRELLIS](https://huggingface.co/spaces/trellis-community/TRELLIS)),
+> which asks for 120 s of GPU per model and works with a free Hugging Face account.
+> **TRELLIS.2** gives better results, but each call asks for more GPU time than a free
+> account is allowed (error: "requested GPU duration ... is larger than the maximum
+> allowed"), so it needs Hugging Face PRO.
+
 Turn a picture into a textured 3D model (`.glb`) with Microsoft **TRELLIS.2**.
 The heavy work runs on the free Hugging Face demo
 ([microsoft/TRELLIS.2](https://huggingface.co/spaces/microsoft/TRELLIS.2)),
@@ -40,7 +47,7 @@ The Space runs on shared "ZeroGPU" hardware with a daily limit:
 | Free Hugging Face account + token | about 5 minutes |
 | PRO account | much more |
 
-One model takes roughly 1 to 3 GPU minutes, so a token helps a lot.
+With a free token you can expect a couple of TRELLIS models a day. The quota resets daily.
 
 1. Create a free account at https://huggingface.co/join
 2. Make a **Read** token at https://huggingface.co/settings/tokens

@@ -10,35 +10,35 @@ from pathlib import Path
 
 import gradio as gr
 
-from image_to_3d import OUTPUT_DIR, connect, image_to_glb
+from image_to_3d import BACKENDS, DEFAULT_BACKEND, OUTPUT_DIR, connect, image_to_glb
 
-_client = None
-
-
-def get_client():
-    global _client
-    if _client is None:
-        _client = connect()
-    return _client
+_clients = {}
 
 
-def generate(image_path, resolution, seed, randomize, decimation, texture,
+def get_client(backend):
+    if backend not in _clients:
+        _clients[backend] = connect(backend)
+    return _clients[backend]
+
+
+def generate(image_path, backend, resolution, seed, randomize, decimation, texture,
              progress=gr.Progress()):
     if not image_path:
         raise gr.Error("Upload an image first.")
     if randomize:
         seed = int(time.time()) % 2147483647
-    progress(0.1, desc="Sending to TRELLIS.2 (1-3 min)...")
+    progress(0.1, desc="Generating on Hugging Face (1-3 min)...")
     try:
-        out = image_to_glb(get_client(), Path(image_path), int(seed), str(resolution),
+        out = image_to_glb(get_client(backend), Path(image_path), int(seed), str(resolution),
                            int(decimation), int(texture))
     except Exception as e:
-        global _client
-        _client = None  # reconnect next time
+        _clients.pop(backend, None)  # reconnect next time
         msg = str(e)
-        if "quota" in msg.lower() or "gpu" in msg.lower():
-            msg += ("\n\nYou may be out of free GPU time. Add HF_TOKEN in .env, "
-                    "use resolution 512, or wait for the daily reset.")
+        if "duration" in msg.lower() and backend == "trellis2":
+            msg += "\n\nTRELLIS.2 needs HF PRO. Switch the backend to TRELLIS (free)."
+        elif "quota" in msg.lower() or "gpu" in msg.lower():
+            msg += ("\n\nYour free GPU time may be used up for today. "
+                    "It resets daily; make sure HF_TOKEN is set in .env.")
         raise gr.Error(msg)
     # Keep a unique name so new results don't overwrite old ones
     final = out.with_name(f"{out.stem}_{int(time.time())}.glb")
@@ -47,19 +47,23 @@ def generate(image_path, resolution, seed, randomize, decimation, texture,
 
 
 with gr.Blocks(title="TRELLIS.2 Image to 3D") as demo:
-    gr.Markdown("# Image to 3D\nUpload a picture of one object. TRELLIS.2 turns it "
-                "into a textured 3D model (.glb). Runs on the free Hugging Face demo.")
+    gr.Markdown("# Image to 3D\nUpload a picture of one object. Microsoft TRELLIS turns "
+                "it into a textured 3D model (.glb). Runs on free Hugging Face demos.")
     with gr.Row():
         with gr.Column():
             image = gr.Image(label="Your image", type="filepath", height=360)
-            resolution = gr.Radio(["512", "1024", "1536"], value="1024",
-                                  label="Resolution (512 = fastest, least quota)")
+            backend = gr.Radio(
+                [("TRELLIS (free account OK)", "trellis1"),
+                 ("TRELLIS.2 (better, needs HF PRO)", "trellis2")],
+                value=DEFAULT_BACKEND, label="Model")
+            resolution = gr.Radio(["512", "1024", "1536"], value="512",
+                                  label="Resolution (TRELLIS.2 only)")
             with gr.Accordion("Advanced", open=False):
                 randomize = gr.Checkbox(value=False, label="Random seed")
                 seed = gr.Number(value=0, precision=0, label="Seed")
                 decimation = gr.Slider(100000, 500000, value=300000, step=10000,
                                        label="Face count")
-                texture = gr.Slider(1024, 4096, value=2048, step=1024,
+                texture = gr.Slider(512, 2048, value=1024, step=512,
                                     label="Texture size")
             btn = gr.Button("Generate 3D model", variant="primary")
         with gr.Column():
@@ -68,7 +72,7 @@ with gr.Blocks(title="TRELLIS.2 Image to 3D") as demo:
             download = gr.File(label="Download .glb")
             status = gr.Markdown()
 
-    btn.click(generate, [image, resolution, seed, randomize, decimation, texture],
+    btn.click(generate, [image, backend, resolution, seed, randomize, decimation, texture],
               [viewer, download, status])
 
 if __name__ == "__main__":
