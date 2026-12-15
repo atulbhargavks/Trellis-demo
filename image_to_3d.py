@@ -62,7 +62,8 @@ def image_to_glb(client: Client, image_path: Path, seed: int, resolution: str,
         pass
 
     print("  1/2 removing background...")
-    pre = client.predict(input=handle_file(str(image_path)), api_name="/preprocess_image")
+    # Passed by position: the parameter is "input" on TRELLIS.2 but "image" on TRELLIS
+    pre = client.predict(handle_file(str(image_path)), api_name="/preprocess_image")
     pre_path = pre["path"] if isinstance(pre, dict) else pre
 
     backend = getattr(client, "backend", DEFAULT_BACKEND)
