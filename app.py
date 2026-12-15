@@ -50,7 +50,7 @@ def generate(image_path, backend, resolution, seed, randomize, decimation, textu
         '<div class="done-title">✨ Your model is ready</div>'
         f'<div class="done-meta"><span>⏱ {secs:.0f}s</span><span>🎲 seed {seed}</span>'
         f'<span>🧠 {"TRELLIS.2" if backend == "trellis2" else "TRELLIS"}</span></div>'
-        f'<div class="done-path">Saved to <code>{final}</code></div></div>'
+        f'<div class="done-path">Saved to <code>output/{final.name}</code></div></div>'
     )
     return str(final), str(final), status
 
